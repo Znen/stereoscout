@@ -21,3 +21,27 @@ class FinalReport(BaseModel):
     summary: str
     body_md: str
     sources: list[str] = Field(default_factory=list)
+
+
+class VideoItem(BaseModel):
+    platform: str
+    video_id: str
+    url: str
+    download_url: str | None = None
+    title: str = ""
+    caption: str = ""
+    views: int = 0
+    author: str = ""
+    duration: float | None = None
+    captions_text: str | None = None
+
+
+class VideoAnalysis(BaseModel):
+    platform: str
+    video_id: str
+    url: str
+    views: int = 0
+    transcript: str = ""
+    visual_notes: str = ""
+    hooks: list[str] = Field(default_factory=list)
+    meanings: str = ""
