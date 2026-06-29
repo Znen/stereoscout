@@ -56,3 +56,16 @@ async def _generate_hypotheses(data: ReconData, llm) -> tuple[list[str], list[st
         hyps if isinstance(hyps, list) else [],
         claims if isinstance(claims, list) else [],
     )
+
+
+async def _factcheck(claims: list[str], deps) -> tuple[str, list[str]]:
+    if not claims:
+        return "", []
+    query = "Проверь достоверность утверждений:\n" + "\n".join(f"- {c}" for c in claims)
+    try:
+        tool = deps.registry.get("perplexity_search")
+        result = await tool.run(query)
+    except Exception as exc:  # noqa: BLE001 — деградация: идеи без пруфов
+        logger.warning("recon: factcheck failed: %s", exc)
+        return "", []
+    return result.content, list(result.citations)
