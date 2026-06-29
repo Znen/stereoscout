@@ -64,3 +64,36 @@ async def test_analyze_videos_no_results_degrades():
     assert res.source == "video"
     assert res.citations == []
     assert "не найдено" in res.content.lower()
+
+
+class BoomAdapter:
+    name = "boom"
+    provides_captions = True
+    async def search(self, query, filters):
+        raise RuntimeError("network down")
+
+
+@pytest.mark.asyncio
+async def test_adapter_failure_degrades():
+    reg = AdapterRegistry([BoomAdapter()])
+    tool = AnalyzeVideosTool(_s(), ProcLLM(), FakeRepo(), reg, BoomTranscriber())
+    res = await tool.run(query="topic")
+    assert res.source == "video"
+    assert res.citations == []
+    assert "не найдено" in res.content.lower()
+
+
+async def _boom_process(*args, **kwargs):
+    raise RuntimeError("proc failure")
+
+
+@pytest.mark.asyncio
+async def test_process_video_failure_degrades(monkeypatch):
+    items = [VideoItem(platform="youtube", video_id="a", url="http://y/a", views=2000, captions_text="t")]
+    reg = AdapterRegistry([FakeAdapter(items)])
+    monkeypatch.setattr("tools.video.tool.process_video", _boom_process)
+    tool = AnalyzeVideosTool(_s(), ProcLLM(), FakeRepo(), reg, BoomTranscriber())
+    res = await tool.run(query="topic")
+    assert res.source == "video"
+    assert res.citations == []
+    assert "не найдено" in res.content.lower()
