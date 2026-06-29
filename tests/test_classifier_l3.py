@@ -28,3 +28,18 @@ def test_idea_without_video_is_not_l3():
 
 def test_plain_fact_is_l1():
     assert classify("столица Франции", _s()) == "L1"
+
+
+def test_video_word_not_idea_intent():
+    # "видео" содержит подстроку "иде", но это НЕ идея-интент
+    assert looks_like_idea_intent("разбери видео про котов") is False
+
+
+def test_video_query_without_idea_is_not_l3():
+    # запрос со словом "видео" без идея-слов → не L3 (костыль подстроки устранён)
+    assert classify("разбери видео про котов", _s()) in ("L1", "L2")
+
+
+def test_l3_still_detected_with_real_idea_words():
+    # позитив не сломан: видео-интент + реальные идея-слова → L3
+    assert classify("разбери тренды в тиктоке и придумай идеи для роликов", _s()) == "L3"

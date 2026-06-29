@@ -1,3 +1,4 @@
+import re
 from typing import Literal
 
 from config.settings import Settings
@@ -34,4 +35,4 @@ _IDEA_HINTS = (
 
 def looks_like_idea_intent(query: str) -> bool:
     q = query.lower()
-    return any(hint in q for hint in _IDEA_HINTS)
+    return any(re.search(r"\b" + re.escape(h), q) for h in _IDEA_HINTS)

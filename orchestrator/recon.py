@@ -39,10 +39,14 @@ async def _collect_videos(query: str, deps) -> tuple[str, list[str]]:
 
 async def _study_meanings(data: ReconData, llm) -> str:
     source = data.video_md or f"Видео по теме не найдено. Запрос: {data.query}"
-    msg = await llm.complete("meanings", [
-        {"role": "system", "content": _MEANINGS_SYSTEM},
-        {"role": "user", "content": source},
-    ])
+    try:
+        msg = await llm.complete("meanings", [
+            {"role": "system", "content": _MEANINGS_SYSTEM},
+            {"role": "user", "content": source},
+        ])
+    except Exception as exc:  # noqa: BLE001 — деградация: смыслы не выделены
+        logger.warning("recon: study_meanings failed: %s", exc)
+        return ""
     return msg.get("content") or ""
 
 
@@ -85,10 +89,14 @@ async def _final_ideas(data: ReconData, llm, count: int) -> list[Idea]:
         f"Проверка фактов:\n{data.factcheck_md}\n\n"
         f"Дай ровно {count} идей."
     )
-    msg = await llm.complete("final_ideas", [
-        {"role": "system", "content": _FINAL_SYSTEM},
-        {"role": "user", "content": user},
-    ])
+    try:
+        msg = await llm.complete("final_ideas", [
+            {"role": "system", "content": _FINAL_SYSTEM},
+            {"role": "user", "content": user},
+        ])
+    except Exception as exc:  # noqa: BLE001 — деградация: идеи не сгенерированы
+        logger.warning("recon: final_ideas failed: %s", exc)
+        return []
     raw = msg.get("content") or "{}"
     try:
         parsed = json.loads(raw)

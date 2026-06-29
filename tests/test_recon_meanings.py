@@ -59,3 +59,15 @@ async def test_study_meanings_uses_llm():
     data = ReconData(query="тренды", video_md="VID")
     out = await recon._study_meanings(data, MeaningsLLM())
     assert "тренд" in out
+
+
+class BoomLLM:
+    async def complete(self, role, messages, tools=None):
+        raise RuntimeError("llm down")
+
+
+@pytest.mark.asyncio
+async def test_study_meanings_degrades_on_llm_error():
+    from core.models import ReconData
+    data = ReconData(query="q", video_md="VID")
+    assert await recon._study_meanings(data, BoomLLM()) == ""

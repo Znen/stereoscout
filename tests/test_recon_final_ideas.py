@@ -28,3 +28,14 @@ async def test_final_ideas_parsed_and_capped():
 async def test_final_ideas_bad_json_degrades():
     data = ReconData(query="q")
     assert await recon._final_ideas(data, FinalLLM("сломано"), count=5) == []
+
+
+class BoomFinalLLM:
+    async def complete(self, role, messages, tools=None):
+        raise RuntimeError("llm down")
+
+
+@pytest.mark.asyncio
+async def test_final_ideas_degrades_on_llm_error():
+    data = ReconData(query="q")
+    assert await recon._final_ideas(data, BoomFinalLLM(), count=5) == []
