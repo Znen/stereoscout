@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass
 
 from assembler.assembler import assemble
@@ -18,9 +19,13 @@ async def handle_query(req: ResearchRequest, deps: Deps) -> FinalReport:
     cached = await deps.repo.get_cached(req.query, deps.settings.cache_ttl)
     if cached is not None:
         return cached
-    results = await run_orchestration(
-        req.query, req.level, deps.llm, deps.registry, deps.settings
-    )
-    report = await assemble(req.query, results, deps.llm)
-    await deps.repo.save(req, report)
-    return report
+
+    async def _work() -> FinalReport:
+        results = await run_orchestration(
+            req.query, req.level, deps.llm, deps.registry, deps.settings
+        )
+        report = await assemble(req.query, results, deps.llm)
+        await deps.repo.save(req, report)
+        return report
+
+    return await asyncio.wait_for(_work(), timeout=deps.settings.request_timeout)

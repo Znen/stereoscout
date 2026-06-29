@@ -1,3 +1,5 @@
+import asyncio
+import dataclasses
 import pytest
 from core.models import ResearchRequest, FinalReport, ToolResult
 from bot.pipeline import handle_query, Deps
@@ -46,3 +48,19 @@ async def test_full_path_runs_and_saves():
     assert "резюме" in rep.body_md
     assert repo.saved is not None
     assert rep.sources == ["http://a"]
+
+
+class SlowLLM:
+    async def complete(self, role, messages, tools=None):
+        await asyncio.sleep(1)
+        return {"content": "## Итог\nрезюме", "tool_calls": None}
+
+
+@pytest.mark.asyncio
+async def test_request_timeout_raises():
+    from tools.registry import ToolRegistry
+    tiny_settings = dataclasses.replace(_s(), request_timeout=0.05)
+    deps = Deps(tiny_settings, SlowLLM(), ToolRegistry([FakeTool()]), FakeRepo(cached=None))
+    req = ResearchRequest(user_id=1, chat_id=1, query="slow query", level="L1")
+    with pytest.raises(asyncio.TimeoutError):
+        await handle_query(req, deps)

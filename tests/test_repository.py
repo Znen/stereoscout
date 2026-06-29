@@ -2,8 +2,6 @@ import pytest
 from core.models import ResearchRequest, FinalReport
 from storage.repository import Repository, normalize_query, query_hash
 
-pytestmark = pytest.mark.asyncio
-
 def test_normalize_and_hash_are_stable():
     assert normalize_query("  Hello   World ") == "hello world"
     assert query_hash("Hello World") == query_hash(" hello   world ")
