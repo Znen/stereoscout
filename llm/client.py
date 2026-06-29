@@ -4,7 +4,7 @@ from openai import AsyncOpenAI
 
 from config.settings import Settings
 
-Role = Literal["orchestrator", "assembler"]
+Role = Literal["orchestrator", "assembler", "vision", "processor"]
 
 
 class LLMClient:
@@ -16,9 +16,12 @@ class LLMClient:
         )
 
     def _model_for(self, role: Role) -> str:
-        if role == "orchestrator":
-            return self._settings.model_orchestrator
-        return self._settings.model_assembler
+        return {
+            "orchestrator": self._settings.model_orchestrator,
+            "assembler": self._settings.model_assembler,
+            "vision": self._settings.model_vision,
+            "processor": self._settings.model_processor,
+        }[role]
 
     async def complete(
         self,
