@@ -41,6 +41,8 @@ class AnalyzeVideosTool:
         self._repo = repo
         self._adapters = adapter_registry
         self._transcriber = transcriber
+        self.timeout = settings.video_request_timeout
+        self.max_retries = 0
 
     async def run(self, query: str, platform: str | None = None, max_videos: int | None = None) -> ToolResult:
         s = self._settings

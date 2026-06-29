@@ -17,12 +17,16 @@ _SYSTEM = (
 
 
 async def _run_tool(tool, args: dict, settings: Settings) -> ToolResult | None:
-    for attempt in range(settings.tool_retries + 1):
+    timeout = getattr(tool, "timeout", None) or settings.tool_timeout
+    retries = getattr(tool, "max_retries", None)
+    if retries is None:
+        retries = settings.tool_retries
+    for attempt in range(retries + 1):
         try:
-            return await asyncio.wait_for(tool.run(**args), timeout=settings.tool_timeout)
+            return await asyncio.wait_for(tool.run(**args), timeout=timeout)
         except Exception as exc:  # noqa: BLE001 — деградация: пропускаем инструмент
             logger.warning("tool %s failed (attempt %d): %s", tool.name, attempt + 1, exc)
-            if attempt < settings.tool_retries:
+            if attempt < retries:
                 await asyncio.sleep(2 ** attempt)
     return None
 

@@ -97,3 +97,12 @@ async def test_process_video_failure_degrades(monkeypatch):
     assert res.source == "video"
     assert res.citations == []
     assert "не найдено" in res.content.lower()
+
+
+@pytest.mark.asyncio
+async def test_analyze_videos_declares_long_timeout_and_no_retries():
+    reg = AdapterRegistry([FakeAdapter([])])
+    s = _s()
+    tool = AnalyzeVideosTool(s, ProcLLM(), FakeRepo(), reg, BoomTranscriber())
+    assert tool.timeout == s.video_request_timeout
+    assert tool.max_retries == 0

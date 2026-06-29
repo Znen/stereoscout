@@ -1,3 +1,4 @@
+import asyncio
 import pytest
 from core.models import ToolResult
 from tools.registry import ToolRegistry
@@ -99,3 +100,54 @@ async def test_assistant_tool_calls_use_openai_nested_format():
     # tool-результат сослан на тот же id
     tool_msg = [m for m in llm.second_messages if m["role"] == "tool"][0]
     assert tool_msg["tool_call_id"] == "1"
+
+
+class _SlowTool:
+    name = "perplexity_search"
+    description = "d"
+    parameters = {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}
+    def __init__(self, sleep, timeout=None):
+        self._sleep = sleep
+        if timeout is not None:
+            self.timeout = timeout
+    async def run(self, **kw):
+        await asyncio.sleep(self._sleep)
+        return ToolResult(source="perplexity", content="ok")
+
+
+def _s_tt(tool_timeout, tool_retries=0):
+    return Settings("k", "u", "p", "f", "t", "mo", "ma", 4, 100, 5, 4, 120, tool_timeout, tool_retries, 180, 2)
+
+
+@pytest.mark.asyncio
+async def test_per_tool_timeout_overrides_global():
+    # global tool_timeout tiny (0.05), but tool declares timeout=5 → completes
+    reg = ToolRegistry([_SlowTool(sleep=0.2, timeout=5)])
+    results = await run_orchestration("x", "L1", ScriptedLLM(), reg, _s_tt(0.05))
+    assert len(results) == 1
+    assert results[0].content == "ok"
+
+
+@pytest.mark.asyncio
+async def test_default_tool_uses_global_timeout_and_times_out():
+    # no per-tool timeout → global 0.05 applies, tool sleeps 0.2 → skipped (None)
+    reg = ToolRegistry([_SlowTool(sleep=0.2)])
+    results = await run_orchestration("x", "L1", ScriptedLLM(), reg, _s_tt(0.05))
+    assert results == []
+
+
+@pytest.mark.asyncio
+async def test_tool_max_retries_zero_runs_once():
+    class _Boom:
+        name = "perplexity_search"
+        description = "d"
+        parameters = {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}
+        max_retries = 0
+        calls = 0
+        async def run(self, **kw):
+            type(self).calls += 1
+            raise RuntimeError("boom")
+    reg = ToolRegistry([_Boom()])
+    results = await run_orchestration("x", "L1", ScriptedLLM(), reg, _s_tt(30, tool_retries=2))
+    assert results == []
+    assert _Boom.calls == 1  # max_retries=0 honored despite settings.tool_retries=2
