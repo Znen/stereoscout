@@ -172,11 +172,18 @@ video:
 APIFY_TOKEN=
 ```
 
-В `requirements.txt` добавить строку (реальная модель нужна только в проде; тесты её не импортируют):
+В `requirements.txt` добавить строку:
 
 ```
 faster-whisper>=1.0
 ```
+
+- [ ] **Step 5b: Установить faster-whisper в .venv**
+
+Run: `./.venv/Scripts/python.exe -m pip install "faster-whisper>=1.0"`
+Expected: установка успешна (тесты модель не импортируют, но прод-зависимость ставим сразу по требованию).
+Затем проверить импорт пакета: `./.venv/Scripts/python.exe -c "import faster_whisper; print('faster-whisper OK')"`
+Expected: `faster-whisper OK`.
 
 - [ ] **Step 6: Run test to verify it passes**
 
@@ -529,19 +536,21 @@ class PlatformAdapter(Protocol):
     provides_captions: bool
 
     async def search(self, query: str, filters: dict) -> list[VideoItem]: ...
+
+
+def to_float(v) -> float | None:
+    """Безопасное приведение значения поля актора к float (общее для адаптеров)."""
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
 ```
 
 `tools/video/adapters/youtube.py`:
 
 ```python
 from core.models import VideoItem
-
-
-def _to_float(v):
-    try:
-        return float(v)
-    except (TypeError, ValueError):
-        return None
+from tools.video.adapters.base import to_float
 
 
 class YouTubeAdapter:
@@ -566,7 +575,7 @@ class YouTubeAdapter:
                 caption=it.get("description", "") or it.get("text", ""),
                 views=int(it.get("viewCount") or 0),
                 author=it.get("channelName", "") or it.get("author", ""),
-                duration=_to_float(it.get("durationSeconds")),
+                duration=to_float(it.get("durationSeconds")),
                 captions_text=it.get("subtitles") or it.get("captions"),
             ))
         return out
@@ -660,13 +669,7 @@ Expected: FAIL (ModuleNotFoundError: tools.video.adapters.tiktok).
 
 ```python
 from core.models import VideoItem
-
-
-def _to_float(v):
-    try:
-        return float(v)
-    except (TypeError, ValueError):
-        return None
+from tools.video.adapters.base import to_float
 
 
 class TikTokAdapter:
@@ -687,7 +690,7 @@ class TikTokAdapter:
             author_meta = it.get("authorMeta")
             author = author_meta.get("name", "") if isinstance(author_meta, dict) else it.get("author", "")
             video_meta = it.get("videoMeta")
-            duration = _to_float(video_meta.get("duration")) if isinstance(video_meta, dict) else None
+            duration = to_float(video_meta.get("duration")) if isinstance(video_meta, dict) else None
             out.append(VideoItem(
                 platform="tiktok",
                 video_id=str(it.get("id") or ""),
