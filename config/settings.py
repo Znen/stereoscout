@@ -22,6 +22,8 @@ class Settings:
     request_timeout: int
     tool_timeout: int
     tool_retries: int
+    long_query_chars: int
+    multi_question_marks: int
 
 
 def load_settings(config_path: str = "config/config.yaml", env_path: str = ".env") -> Settings:
@@ -42,4 +44,6 @@ def load_settings(config_path: str = "config/config.yaml", env_path: str = ".env
         request_timeout=int(cfg["request_timeout"]),
         tool_timeout=int(cfg["tool_timeout"]),
         tool_retries=int(cfg["tool_retries"]),
+        long_query_chars=int(cfg["thresholds"]["long_query_chars"]),
+        multi_question_marks=int(cfg["thresholds"]["multi_question_marks"]),
     )

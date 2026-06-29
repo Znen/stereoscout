@@ -11,6 +11,7 @@ def _settings():
         model_orchestrator="m-orch", model_assembler="m-asm",
         max_tools_per_request=4, cache_ttl=100, rate_limit_per_min=5,
         max_concurrency=4, request_timeout=120, tool_timeout=30, tool_retries=2,
+        long_query_chars=180, multi_question_marks=2,
     )
 
 
