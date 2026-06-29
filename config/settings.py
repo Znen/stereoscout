@@ -24,6 +24,18 @@ class Settings:
     tool_retries: int
     long_query_chars: int
     multi_question_marks: int
+    apify_token: str = ""
+    youtube_actor_id: str = "streamers/youtube-scraper"
+    tiktok_actor_id: str = "clockworks/tiktok-scraper"
+    model_vision: str = ""
+    model_processor: str = ""
+    whisper_model: str = "base"
+    whisper_concurrency: int = 1
+    vision_frames: int = 4
+    max_videos_per_request: int = 3
+    min_views: int = 0
+    video_request_timeout: int = 600
+    apify_timeout: int = 290
 
 
 def load_settings(config_path: str = "config/config.yaml", env_path: str = ".env") -> Settings:
@@ -46,4 +58,16 @@ def load_settings(config_path: str = "config/config.yaml", env_path: str = ".env
         tool_retries=int(cfg["tool_retries"]),
         long_query_chars=int(cfg["thresholds"]["long_query_chars"]),
         multi_question_marks=int(cfg["thresholds"]["multi_question_marks"]),
+        apify_token=os.getenv("APIFY_TOKEN", ""),
+        youtube_actor_id=cfg.get("video", {}).get("youtube_actor_id", "streamers/youtube-scraper"),
+        tiktok_actor_id=cfg.get("video", {}).get("tiktok_actor_id", "clockworks/tiktok-scraper"),
+        model_vision=cfg.get("model_vision", ""),
+        model_processor=cfg.get("model_processor", ""),
+        whisper_model=cfg.get("video", {}).get("whisper_model", "base"),
+        whisper_concurrency=int(cfg.get("video", {}).get("whisper_concurrency", 1)),
+        vision_frames=int(cfg.get("video", {}).get("vision_frames", 4)),
+        max_videos_per_request=int(cfg.get("video", {}).get("max_videos_per_request", 3)),
+        min_views=int(cfg.get("video", {}).get("min_views", 0)),
+        video_request_timeout=int(cfg.get("video", {}).get("video_request_timeout", 600)),
+        apify_timeout=int(cfg.get("video", {}).get("apify_timeout", 290)),
     )

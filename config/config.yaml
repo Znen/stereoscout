@@ -1,5 +1,7 @@
 model_orchestrator: "openai/gpt-4o-mini"
 model_assembler: "openai/gpt-4o"
+model_vision: "openai/gpt-4o"
+model_processor: "openai/gpt-4o"
 max_tools_per_request: 4
 cache_ttl: 10800          # 3 часа, секунды
 rate_limit_per_min: 5
@@ -11,3 +13,13 @@ tool_retries: 2
 thresholds:
   long_query_chars: 180
   multi_question_marks: 2
+video:
+  whisper_model: "base"
+  whisper_concurrency: 1
+  vision_frames: 4
+  max_videos_per_request: 3
+  min_views: 0
+  video_request_timeout: 600
+  apify_timeout: 290
+  youtube_actor_id: "streamers/youtube-scraper"
+  tiktok_actor_id: "clockworks/tiktok-scraper"
