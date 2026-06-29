@@ -36,8 +36,31 @@ async def test_loop_executes_tool_and_collects_results():
 @pytest.mark.asyncio
 async def test_tool_error_is_skipped_not_fatal():
     class BoomTool(FakeTool):
+        call_count = 0
         async def run(self, **kw):
+            type(self).call_count += 1
             raise RuntimeError("boom")
     reg = ToolRegistry([BoomTool()])
-    results = await run_orchestration("x", "L1", ScriptedLLM(), reg, _s())
+    s = _s()
+    results = await run_orchestration("x", "L1", ScriptedLLM(), reg, s)
     assert results == []  # ошибка инструмента → пропуск, без исключения
+    assert BoomTool.call_count == s.tool_retries + 1  # ретраи реально срабатывают
+
+
+class UnknownToolLLM:
+    """Первый ответ — tool_call с именем, которого НЕТ в реестре."""
+    def __init__(self):
+        self.calls = 0
+    async def complete(self, role, messages, tools=None):
+        self.calls += 1
+        if self.calls == 1:
+            return {"content": None, "tool_calls": [
+                {"id": "1", "name": "unknown_tool", "arguments": '{"query": "x"}'}
+            ]}
+        return {"content": "done", "tool_calls": None}
+
+@pytest.mark.asyncio
+async def test_unknown_tool_name_is_skipped_not_fatal():
+    reg = ToolRegistry([FakeTool()])
+    results = await run_orchestration("x", "L1", UnknownToolLLM(), reg, _s())
+    assert results == []  # неизвестное имя → пропуск, без KeyError

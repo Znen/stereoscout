@@ -44,9 +44,13 @@ async def run_orchestration(query, level, llm, registry, settings: Settings) -> 
             if tool_budget <= 0:
                 break
             tool_budget -= 1
-            args = json.loads(call["arguments"]) if call["arguments"] else {}
-            tool = registry.get(call["name"])
-            res = await _run_tool(tool, args, settings)
+            try:
+                args = json.loads(call["arguments"]) if call["arguments"] else {}
+                tool = registry.get(call["name"])
+                res = await _run_tool(tool, args, settings)
+            except Exception as exc:  # noqa: BLE001 — деградация: неизвестный/упавший инструмент
+                logger.warning("tool lookup/exec failed for %s: %s", call["name"], exc)
+                res = None
             if res is not None:
                 results.append(res)
                 tool_content = res.content
