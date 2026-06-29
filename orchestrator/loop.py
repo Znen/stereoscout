@@ -40,7 +40,13 @@ async def run_orchestration(query, level, llm, registry, settings: Settings) -> 
     tool_budget = settings.max_tools_per_request
 
     while tool_budget > 0:
-        msg = await llm.complete("orchestrator", messages, tools=registry.schemas())
+        try:
+            msg = await llm.complete("orchestrator", messages, tools=registry.schemas())
+        except Exception as exc:  # noqa: BLE001 — деградация: отдаём накопленные результаты
+            logger.warning(
+                "orchestrator LLM call failed: %s — возвращаю накопленные результаты", exc
+            )
+            break
         tool_calls = msg.get("tool_calls")
         if not tool_calls:
             break

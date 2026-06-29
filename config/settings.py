@@ -39,6 +39,8 @@ class Settings:
     model_ideation: str = ""
     idea_count: int = 5
     recon_request_timeout: int = 900
+    llm_timeout: int = 45
+    llm_max_retries: int = 1
 
 
 def load_settings(config_path: str = "config/config.yaml", env_path: str = ".env") -> Settings:
@@ -76,4 +78,6 @@ def load_settings(config_path: str = "config/config.yaml", env_path: str = ".env
         model_ideation=(cfg.get("model_ideation") or cfg.get("model_assembler", "")),
         idea_count=int(cfg.get("recon", {}).get("idea_count", 5)),
         recon_request_timeout=int(cfg.get("recon", {}).get("request_timeout", 900)),
+        llm_timeout=int(cfg.get("llm_timeout", 45)),
+        llm_max_retries=int(cfg.get("llm_max_retries", 1)),
     )

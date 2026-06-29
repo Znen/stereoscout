@@ -136,6 +136,29 @@ async def test_default_tool_uses_global_timeout_and_times_out():
     assert results == []
 
 
+class FailSecondLLM:
+    """Первый вызов — tool_call; второй — падает (имитация залипшего/упавшего LLM)."""
+    def __init__(self):
+        self.calls = 0
+    async def complete(self, role, messages, tools=None):
+        self.calls += 1
+        if self.calls == 1:
+            return {"content": None, "tool_calls": [
+                {"id": "1", "name": "perplexity_search", "arguments": '{"query": "x"}'}
+            ]}
+        raise RuntimeError("LLM timeout")
+
+
+@pytest.mark.asyncio
+async def test_orchestrator_llm_failure_returns_partial_results():
+    # Если LLM-вызов падает после того, как инструмент уже дал результат,
+    # оркестратор отдаёт накопленные результаты, а не пробрасывает исключение.
+    reg = ToolRegistry([FakeTool()])
+    results = await run_orchestration("x", "L1", FailSecondLLM(), reg, _s())
+    assert len(results) == 1
+    assert results[0].content == "RESULT:x"
+
+
 @pytest.mark.asyncio
 async def test_tool_max_retries_zero_runs_once():
     class _Boom:
