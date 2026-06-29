@@ -12,6 +12,12 @@ from storage.repository import Repository
 from tools.firecrawl import FirecrawlTool
 from tools.perplexity import PerplexityTool
 from tools.registry import ToolRegistry
+from tools.video.apify_client import ApifyClient
+from tools.video.adapters.youtube import YouTubeAdapter
+from tools.video.adapters.tiktok import TikTokAdapter
+from tools.video.adapters.registry import AdapterRegistry
+from tools.video.transcribe import FasterWhisperTranscriber
+from tools.video.tool import AnalyzeVideosTool
 
 
 async def main() -> None:
@@ -20,8 +26,23 @@ async def main() -> None:
 
     repo = Repository("scout.sqlite3")
     await repo.init()
-    registry = ToolRegistry([PerplexityTool(settings), FirecrawlTool(settings)])
-    deps = Deps(settings=settings, llm=LLMClient(settings), registry=registry, repo=repo)
+    apify = ApifyClient(settings.apify_token, timeout=settings.apify_timeout)
+    adapters = AdapterRegistry([
+        YouTubeAdapter(apify, settings.youtube_actor_id),
+        TikTokAdapter(apify, settings.tiktok_actor_id),
+    ])
+    transcriber = FasterWhisperTranscriber(
+        model_size=settings.whisper_model,
+        concurrency=settings.whisper_concurrency,
+    )
+    llm = LLMClient(settings)
+    video_tool = AnalyzeVideosTool(settings, llm, repo, adapters, transcriber)
+    registry = ToolRegistry([
+        PerplexityTool(settings),
+        FirecrawlTool(settings),
+        video_tool,
+    ])
+    deps = Deps(settings=settings, llm=llm, registry=registry, repo=repo)
 
     bot = Bot(settings.telegram_bot_token)
     dp = Dispatcher()

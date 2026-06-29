@@ -8,7 +8,7 @@ from bot.delivery import build_delivery
 from bot.formatting import md_to_plain, md_to_telegram_html
 from bot.pipeline import Deps, handle_query
 from core.models import ResearchRequest
-from orchestrator.classifier import classify
+from orchestrator.classifier import classify, looks_like_video_intent
 
 router = Router()
 
@@ -31,6 +31,8 @@ async def on_start(message: Message) -> None:
 @router.message(F.text)
 async def on_query(message: Message, deps: Deps) -> None:
     await message.bot.send_chat_action(message.chat.id, "typing")
+    if looks_like_video_intent(message.text):
+        await message.answer("Собираю и разбираю видео — это займёт пару минут…")
     level = classify(message.text, deps.settings)
     req = ResearchRequest(
         user_id=message.from_user.id,
