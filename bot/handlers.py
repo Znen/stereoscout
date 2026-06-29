@@ -7,6 +7,7 @@ from aiogram.types import BufferedInputFile, Message
 from bot.delivery import build_delivery
 from bot.formatting import md_to_plain, md_to_telegram_html
 from bot.pipeline import Deps, handle_query
+from bot.voice import transcribe_voice
 from core.models import ResearchRequest
 from orchestrator.classifier import classify, looks_like_video_intent
 
@@ -28,16 +29,15 @@ async def on_start(message: Message) -> None:
     )
 
 
-@router.message(F.text)
-async def on_query(message: Message, deps: Deps) -> None:
-    await message.bot.send_chat_action(message.chat.id, "typing")
-    if looks_like_video_intent(message.text):
+async def _process_query(message: Message, deps: Deps, query: str) -> None:
+    """Общий путь обработки запроса (текст или распознанный голос)."""
+    if looks_like_video_intent(query):
         await message.answer("Собираю и разбираю видео — это займёт пару минут…")
-    level = classify(message.text, deps.settings)
+    level = classify(query, deps.settings)
     req = ResearchRequest(
         user_id=message.from_user.id,
         chat_id=message.chat.id,
-        query=message.text,
+        query=query,
         level=level,
     )
     try:
@@ -51,3 +51,24 @@ async def on_query(message: Message, deps: Deps) -> None:
         await message.answer_document(
             BufferedInputFile(file_bytes, filename="report.md")
         )
+
+
+@router.message(F.text)
+async def on_query(message: Message, deps: Deps) -> None:
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    await _process_query(message, deps, message.text)
+
+
+@router.message(F.voice)
+async def on_voice(message: Message, deps: Deps) -> None:
+    await message.bot.send_chat_action(message.chat.id, "typing")
+    try:
+        query = await transcribe_voice(message, deps.transcriber)
+    except Exception:  # noqa: BLE001
+        await message.answer("Не удалось распознать голосовое. Попробуйте текстом.")
+        raise
+    if not query.strip():
+        await message.answer("Не расслышал 🙉 Повтори, пожалуйста, или напиши текстом.")
+        return
+    await message.answer(f"🎙 Распознал: «{query}»")
+    await _process_query(message, deps, query)

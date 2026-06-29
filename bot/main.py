@@ -42,7 +42,13 @@ async def main() -> None:
         FirecrawlTool(settings),
         video_tool,
     ])
-    deps = Deps(settings=settings, llm=llm, registry=registry, repo=repo)
+    deps = Deps(
+        settings=settings,
+        llm=llm,
+        registry=registry,
+        repo=repo,
+        transcriber=transcriber,
+    )
 
     bot = Bot(settings.telegram_bot_token)
     dp = Dispatcher()

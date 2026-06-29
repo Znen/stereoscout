@@ -14,6 +14,7 @@ class Deps:
     llm: object
     registry: object
     repo: object
+    transcriber: object = None
 
 
 async def handle_query(req: ResearchRequest, deps: Deps) -> FinalReport:
