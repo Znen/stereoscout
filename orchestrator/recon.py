@@ -111,3 +111,40 @@ async def _final_ideas(data: ReconData, llm, count: int) -> list[Idea]:
             sources=[str(s) for s in srcs] if isinstance(srcs, list) else [],
         ))
     return ideas
+
+
+def _dedup(items: list[str]) -> list[str]:
+    seen: list[str] = []
+    for it in items:
+        if it and it not in seen:
+            seen.append(it)
+    return seen
+
+
+def assemble_recon(data: ReconData) -> FinalReport:
+    video = data.video_md or "_Видео по теме не найдено._"
+    meanings = data.meanings or "_Смыслы не выделены._"
+    factcheck = data.factcheck_md or "_Проверка фактов недоступна._"
+    if data.ideas:
+        ideas_md = "\n".join(
+            f"{i}. **{idea.title}** — {idea.rationale}"
+            + (f"\n   Источники: {', '.join(idea.sources)}" if idea.sources else "")
+            for i, idea in enumerate(data.ideas, 1)
+        )
+    else:
+        ideas_md = "_Идеи не сгенерированы._"
+    body_md = (
+        f"# Разведка темы: {data.query}\n\n"
+        f"## 🎬 Аналитика видео\n{video}\n\n"
+        f"## 🧠 Смыслы и паттерны\n{meanings}\n\n"
+        f"## ✅ Проверка фактов\n{factcheck}\n\n"
+        f"## 💡 Идеи\n{ideas_md}\n"
+    )
+    if data.ideas:
+        summary = f"{len(data.ideas)} идей по теме «{data.query}»: " + "; ".join(
+            idea.title for idea in data.ideas
+        )
+    else:
+        summary = (data.meanings or f"Разведка темы «{data.query}»")[:400]
+    sources = _dedup(list(data.video_sources) + list(data.factcheck_sources))
+    return FinalReport(summary=summary[:400], body_md=body_md, sources=sources)
