@@ -64,3 +64,38 @@ async def test_unknown_tool_name_is_skipped_not_fatal():
     reg = ToolRegistry([FakeTool()])
     results = await run_orchestration("x", "L1", UnknownToolLLM(), reg, _s())
     assert results == []  # неизвестное имя → пропуск, без KeyError
+
+
+class CapturingLLM:
+    """Две итерации: tool_call, затем финал. Сохраняет messages второго вызова."""
+    def __init__(self):
+        self.calls = 0
+        self.second_messages = None
+    async def complete(self, role, messages, tools=None):
+        self.calls += 1
+        if self.calls == 1:
+            return {"content": None, "tool_calls": [
+                {"id": "1", "name": "perplexity_search", "arguments": '{"query": "x"}'}
+            ]}
+        self.second_messages = [dict(m) for m in messages]
+        return {"content": "done", "tool_calls": None}
+
+
+@pytest.mark.asyncio
+async def test_assistant_tool_calls_use_openai_nested_format():
+    # Второй вызов OpenRouter получает assistant-сообщение; его tool_calls
+    # обязаны быть в OpenAI-вложенном формате {id,type,function:{name,arguments}},
+    # иначе реальный OpenRouter вернёт 400 на многошаговом loop.
+    reg = ToolRegistry([FakeTool()])
+    llm = CapturingLLM()
+    await run_orchestration("x", "L1", llm, reg, _s())
+    assistant = [m for m in llm.second_messages if m["role"] == "assistant"][0]
+    tc = assistant["tool_calls"][0]
+    assert tc["id"] == "1"
+    assert tc["type"] == "function"
+    assert tc["function"]["name"] == "perplexity_search"
+    assert tc["function"]["arguments"] == '{"query": "x"}'
+    assert "name" not in tc  # не плоский формат
+    # tool-результат сослан на тот же id
+    tool_msg = [m for m in llm.second_messages if m["role"] == "tool"][0]
+    assert tool_msg["tool_call_id"] == "1"

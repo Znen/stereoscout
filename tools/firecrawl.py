@@ -3,7 +3,7 @@ import httpx
 from config.settings import Settings
 from core.models import ToolResult
 
-_ENDPOINT = "https://api.firecrawl.dev/v1/scrape"
+_ENDPOINT = "https://api.firecrawl.dev/v2/scrape"
 
 
 class FirecrawlTool:

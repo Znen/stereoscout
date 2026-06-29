@@ -1,13 +1,24 @@
 from aiogram import F, Router
+from aiogram.enums import ParseMode
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import CommandStart
 from aiogram.types import BufferedInputFile, Message
 
 from bot.delivery import build_delivery
+from bot.formatting import md_to_plain, md_to_telegram_html
 from bot.pipeline import Deps, handle_query
 from core.models import ResearchRequest
 from orchestrator.classifier import classify
 
 router = Router()
+
+
+async def _send_formatted(message: Message, text: str) -> None:
+    """Отправляет markdown как Telegram-HTML; при отказе парсера — plain-text."""
+    try:
+        await message.answer(md_to_telegram_html(text), parse_mode=ParseMode.HTML)
+    except TelegramBadRequest:
+        await message.answer(md_to_plain(text))
 
 
 @router.message(CommandStart())
@@ -33,10 +44,8 @@ async def on_query(message: Message, deps: Deps) -> None:
         await message.answer("Не удалось обработать запрос. Попробуйте позже.")
         raise
     text, file_bytes = build_delivery(report)
-    if file_bytes is None:
-        await message.answer(text)
-    else:
-        await message.answer(text)
+    await _send_formatted(message, text)
+    if file_bytes is not None:
         await message.answer_document(
             BufferedInputFile(file_bytes, filename="report.md")
         )

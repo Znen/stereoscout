@@ -28,6 +28,9 @@ class PerplexityTool:
             resp = await client.post(_ENDPOINT, json=payload, headers=headers)
             resp.raise_for_status()
             data = resp.json()
-        content = data["choices"][0]["message"]["content"]
-        citations = data.get("citations", [])
+        choices = data.get("choices") or []
+        content = ""
+        if choices:
+            content = (choices[0].get("message") or {}).get("content") or ""
+        citations = data.get("citations") or []
         return ToolResult(source="perplexity", content=content, citations=citations)

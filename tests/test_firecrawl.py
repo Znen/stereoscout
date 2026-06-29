@@ -8,7 +8,7 @@ def _s():
 @pytest.mark.asyncio
 @respx.mock
 async def test_firecrawl_returns_markdown():
-    respx.post("https://api.firecrawl.dev/v1/scrape").mock(
+    respx.post("https://api.firecrawl.dev/v2/scrape").mock(
         return_value=httpx.Response(200, json={"data": {"markdown": "# Page", "metadata": {"sourceURL": "http://p"}}})
     )
     tool = FirecrawlTool(_s())

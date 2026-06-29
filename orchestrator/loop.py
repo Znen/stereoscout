@@ -39,7 +39,17 @@ async def run_orchestration(query, level, llm, registry, settings: Settings) -> 
         tool_calls = msg.get("tool_calls")
         if not tool_calls:
             break
-        messages.append({"role": "assistant", "content": msg.get("content"), "tool_calls": tool_calls})
+        # Назад в OpenRouter assistant.tool_calls обязаны быть в OpenAI-вложенном
+        # формате; плоский {id,name,arguments} из llm.complete ломает 2-й вызов (400).
+        api_tool_calls = [
+            {
+                "id": c["id"],
+                "type": "function",
+                "function": {"name": c["name"], "arguments": c["arguments"]},
+            }
+            for c in tool_calls
+        ]
+        messages.append({"role": "assistant", "content": msg.get("content"), "tool_calls": api_tool_calls})
         for call in tool_calls:
             if tool_budget <= 0:
                 break
