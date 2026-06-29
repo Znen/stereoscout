@@ -31,9 +31,14 @@ async def on_start(message: Message) -> None:
 
 async def _process_query(message: Message, deps: Deps, query: str) -> None:
     """Общий путь обработки запроса (текст или распознанный голос)."""
-    if looks_like_video_intent(query):
-        await message.answer("Собираю и разбираю видео — это займёт пару минут…")
     level = classify(query, deps.settings)
+    if level == "L3":
+        await message.answer(
+            "Запускаю полную разведку: видео → смыслы → идеи → проверка фактов. "
+            "Это займёт несколько минут…"
+        )
+    elif looks_like_video_intent(query):
+        await message.answer("Собираю и разбираю видео — это займёт пару минут…")
     req = ResearchRequest(
         user_id=message.from_user.id,
         chat_id=message.chat.id,

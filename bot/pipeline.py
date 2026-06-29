@@ -6,6 +6,7 @@ from config.settings import Settings
 from core.models import FinalReport, ResearchRequest
 from orchestrator.classifier import looks_like_video_intent
 from orchestrator.loop import run_orchestration
+from orchestrator.recon import run_recon_chain
 
 
 @dataclass
@@ -21,6 +22,13 @@ async def handle_query(req: ResearchRequest, deps: Deps) -> FinalReport:
     cached = await deps.repo.get_cached(req.query, deps.settings.cache_ttl)
     if cached is not None:
         return cached
+
+    if req.level == "L3":
+        async def _recon() -> FinalReport:
+            report = await run_recon_chain(req.query, deps)
+            await deps.repo.save(req, report)
+            return report
+        return await asyncio.wait_for(_recon(), timeout=deps.settings.recon_request_timeout)
 
     async def _work() -> FinalReport:
         results = await run_orchestration(
