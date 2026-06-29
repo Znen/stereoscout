@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from assembler.assembler import assemble
 from config.settings import Settings
 from core.models import FinalReport, ResearchRequest
+from orchestrator.classifier import looks_like_video_intent
 from orchestrator.loop import run_orchestration
 
 
@@ -28,4 +29,9 @@ async def handle_query(req: ResearchRequest, deps: Deps) -> FinalReport:
         await deps.repo.save(req, report)
         return report
 
-    return await asyncio.wait_for(_work(), timeout=deps.settings.request_timeout)
+    timeout = (
+        deps.settings.video_request_timeout
+        if looks_like_video_intent(req.query)
+        else deps.settings.request_timeout
+    )
+    return await asyncio.wait_for(_work(), timeout=timeout)
