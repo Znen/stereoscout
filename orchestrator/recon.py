@@ -11,6 +11,12 @@ _MEANINGS_SYSTEM = (
     "аудитории. Кратко, по делу, без воды."
 )
 
+_IDEATE_SYSTEM = (
+    "На основе смыслов и данных о видео предложи идеи-гипотезы для нового контента "
+    "и выдели фактические утверждения, которые стоит проверить. Верни строго JSON "
+    '{"hypotheses": ["..."], "claims": ["..."]} без пояснений.'
+)
+
 
 async def _collect_videos(query: str, deps) -> tuple[str, list[str]]:
     try:
@@ -31,3 +37,22 @@ async def _study_meanings(data: ReconData, llm) -> str:
         {"role": "user", "content": source},
     ])
     return msg.get("content") or ""
+
+
+async def _generate_hypotheses(data: ReconData, llm) -> tuple[list[str], list[str]]:
+    user = f"Запрос: {data.query}\n\nСмыслы:\n{data.meanings}\n\nВидео:\n{data.video_md}"
+    msg = await llm.complete("ideate", [
+        {"role": "system", "content": _IDEATE_SYSTEM},
+        {"role": "user", "content": user},
+    ])
+    raw = msg.get("content") or "{}"
+    try:
+        parsed = json.loads(raw)
+    except (ValueError, TypeError):
+        parsed = {}
+    hyps = parsed.get("hypotheses")
+    claims = parsed.get("claims")
+    return (
+        hyps if isinstance(hyps, list) else [],
+        claims if isinstance(claims, list) else [],
+    )
