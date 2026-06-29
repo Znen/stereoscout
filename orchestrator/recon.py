@@ -113,6 +113,16 @@ async def _final_ideas(data: ReconData, llm, count: int) -> list[Idea]:
     return ideas
 
 
+async def run_recon_chain(query: str, deps) -> FinalReport:
+    data = ReconData(query=query)
+    data.video_md, data.video_sources = await _collect_videos(query, deps)
+    data.meanings = await _study_meanings(data, deps.llm)
+    data.hypotheses, data.claims = await _generate_hypotheses(data, deps.llm)
+    data.factcheck_md, data.factcheck_sources = await _factcheck(data.claims, deps)
+    data.ideas = await _final_ideas(data, deps.llm, deps.settings.idea_count)
+    return assemble_recon(data)
+
+
 def _dedup(items: list[str]) -> list[str]:
     seen: list[str] = []
     for it in items:
