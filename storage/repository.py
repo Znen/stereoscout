@@ -1,4 +1,5 @@
 import hashlib
+import json
 import time
 
 import aiosqlite
@@ -61,5 +62,28 @@ class Repository:
             await db.execute(
                 "INSERT OR REPLACE INTO cache (query_hash, report, created_at) VALUES (?, ?, ?)",
                 (query_hash(req.query), report_json, now),
+            )
+            await db.commit()
+
+    async def cache_get_json(self, key: str, ttl: int, now: float | None = None) -> dict | None:
+        now = time.time() if now is None else now
+        async with aiosqlite.connect(self.db_path) as db:
+            async with db.execute(
+                "SELECT report, created_at FROM cache WHERE query_hash = ?", (key,)
+            ) as cur:
+                row = await cur.fetchone()
+        if row is None:
+            return None
+        value_json, created_at = row
+        if now - created_at > ttl:
+            return None
+        return json.loads(value_json)
+
+    async def cache_put_json(self, key: str, value: dict, now: float | None = None) -> None:
+        now = time.time() if now is None else now
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute(
+                "INSERT OR REPLACE INTO cache (query_hash, report, created_at) VALUES (?, ?, ?)",
+                (key, json.dumps(value), now),
             )
             await db.commit()
