@@ -17,6 +17,13 @@ _IDEATE_SYSTEM = (
     '{"hypotheses": ["..."], "claims": ["..."]} без пояснений.'
 )
 
+_FINAL_SYSTEM = (
+    "Сформулируй финальные идеи для нового контента с учётом смыслов, гипотез и "
+    "результатов проверки фактов. Для каждой идеи дай краткое обоснование и, если "
+    "есть, ссылки-пруфы. Верни строго JSON "
+    '{"ideas": [{"title": "...", "rationale": "...", "sources": ["..."]}]} без пояснений.'
+)
+
 
 async def _collect_videos(query: str, deps) -> tuple[str, list[str]]:
     try:
@@ -69,3 +76,38 @@ async def _factcheck(claims: list[str], deps) -> tuple[str, list[str]]:
         logger.warning("recon: factcheck failed: %s", exc)
         return "", []
     return result.content, list(result.citations)
+
+
+async def _final_ideas(data: ReconData, llm, count: int) -> list[Idea]:
+    user = (
+        f"Запрос: {data.query}\n\nСмыслы:\n{data.meanings}\n\n"
+        f"Гипотезы:\n{chr(10).join(data.hypotheses)}\n\n"
+        f"Проверка фактов:\n{data.factcheck_md}\n\n"
+        f"Дай ровно {count} идей."
+    )
+    msg = await llm.complete("final_ideas", [
+        {"role": "system", "content": _FINAL_SYSTEM},
+        {"role": "user", "content": user},
+    ])
+    raw = msg.get("content") or "{}"
+    try:
+        parsed = json.loads(raw)
+    except (ValueError, TypeError):
+        return []
+    items = parsed.get("ideas")
+    if not isinstance(items, list):
+        return []
+    ideas: list[Idea] = []
+    for it in items[:count]:
+        if not isinstance(it, dict):
+            continue
+        title = it.get("title")
+        if not title:
+            continue
+        srcs = it.get("sources")
+        ideas.append(Idea(
+            title=str(title),
+            rationale=str(it.get("rationale", "")),
+            sources=[str(s) for s in srcs] if isinstance(srcs, list) else [],
+        ))
+    return ideas
