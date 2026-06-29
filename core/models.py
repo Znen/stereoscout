@@ -14,7 +14,7 @@ class ResearchRequest(BaseModel):
     user_id: int
     chat_id: int
     query: str
-    level: Literal["L1", "L2"]
+    level: Literal["L1", "L2", "L3"]
 
 
 class FinalReport(BaseModel):
@@ -45,3 +45,21 @@ class VideoAnalysis(BaseModel):
     visual_notes: str = ""
     hooks: list[str] = Field(default_factory=list)
     meanings: str = ""
+
+
+class Idea(BaseModel):
+    title: str
+    rationale: str = ""
+    sources: list[str] = Field(default_factory=list)
+
+
+class ReconData(BaseModel):
+    query: str
+    video_md: str = ""
+    video_sources: list[str] = Field(default_factory=list)
+    meanings: str = ""
+    hypotheses: list[str] = Field(default_factory=list)
+    claims: list[str] = Field(default_factory=list)
+    factcheck_md: str = ""
+    factcheck_sources: list[str] = Field(default_factory=list)
+    ideas: list[Idea] = Field(default_factory=list)
