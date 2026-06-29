@@ -1,0 +1,13 @@
+model_orchestrator: "openai/gpt-4o-mini"
+model_assembler: "openai/gpt-4o"
+max_tools_per_request: 4
+cache_ttl: 10800          # 3 часа, секунды
+rate_limit_per_min: 5
+max_concurrency: 4
+request_timeout: 120      # общий таймаут запроса, секунды
+tool_timeout: 30          # таймаут одного инструмента, секунды
+tool_retries: 2
+# Пороги эскалации — подсказки для LLM (числа, не жёсткие правила)
+thresholds:
+  long_query_chars: 180
+  multi_question_marks: 2
