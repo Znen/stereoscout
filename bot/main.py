@@ -4,6 +4,7 @@ import logging
 from aiogram import Bot, Dispatcher
 
 from bot.handlers import router
+from bot.preflight import check_environment
 from bot.middleware import ThrottleMiddleware
 from bot.pipeline import Deps
 from config.settings import load_settings
@@ -23,10 +24,17 @@ from tools.video.tool import AnalyzeVideosTool
 async def main() -> None:
     logging.basicConfig(level=logging.INFO)
     settings = load_settings()
+    for _warn in check_environment(settings):
+        logging.warning("preflight: %s", _warn)
 
-    repo = Repository("scout.sqlite3")
+    repo = Repository(settings.db_path)
     await repo.init()
-    apify = ApifyClient(settings.apify_token, timeout=settings.apify_timeout)
+    apify = ApifyClient(
+        settings.apify_token,
+        timeout=settings.apify_timeout,
+        poll_interval=settings.apify_poll_interval,
+        use_async=settings.apify_use_async,
+    )
     adapters = AdapterRegistry([
         YouTubeAdapter(apify, settings.youtube_actor_id),
         TikTokAdapter(apify, settings.tiktok_actor_id),
