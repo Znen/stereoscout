@@ -7,11 +7,12 @@ _TERMINAL = {"SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT", "TIMING-OUT"}
 
 
 class ApifyClient:
-    def __init__(self, token: str, timeout: int = 290, poll_interval: int = 5, use_async: bool = False) -> None:
+    def __init__(self, token: str, timeout: int = 290, poll_interval: int = 5, use_async: bool = False, async_budget: int = 600) -> None:
         self._token = token
         self._timeout = timeout
         self._poll_interval = poll_interval
         self._use_async = use_async
+        self._async_budget = async_budget
 
     async def run_actor(self, actor_id: str, run_input: dict) -> list[dict]:
         if self._use_async:
@@ -37,7 +38,7 @@ class ApifyClient:
             dataset_id = data.get("defaultDatasetId")
             if not run_id or not dataset_id:
                 return []
-            max_polls = max(1, self._timeout // max(1, self._poll_interval))
+            max_polls = max(1, self._async_budget // max(1, self._poll_interval))
             status = None
             for _ in range(max_polls):
                 r = await client.get(f"{_BASE}/actor-runs/{run_id}", params=params)

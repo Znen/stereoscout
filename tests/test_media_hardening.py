@@ -46,6 +46,16 @@ async def test_oversize_aborts_and_cleans(monkeypatch):
 
 @pytest.mark.asyncio
 @respx.mock
+async def test_redirect_to_private_ip_is_blocked():
+    respx.get("http://example.com/r.mp4").mock(
+        return_value=httpx.Response(302, headers={"Location": "http://169.254.169.254/x"})
+    )
+    with pytest.raises(ValueError):
+        await media.download_media("http://example.com/r.mp4", max_bytes=1000)
+
+
+@pytest.mark.asyncio
+@respx.mock
 async def test_public_url_within_cap_succeeds():
     respx.get("http://example.com/ok.mp4").mock(
         return_value=httpx.Response(200, content=b"DATA")

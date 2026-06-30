@@ -34,6 +34,7 @@ async def main() -> None:
         timeout=settings.apify_timeout,
         poll_interval=settings.apify_poll_interval,
         use_async=settings.apify_use_async,
+        async_budget=settings.video_request_timeout,
     )
     adapters = AdapterRegistry([
         YouTubeAdapter(apify, settings.youtube_actor_id),

@@ -23,12 +23,18 @@ def _check_url_safe(url: str) -> None:
         raise ValueError(f"отклонён приватный/служебный IP: {host}")
 
 
+async def _validate_request(request: "httpx.Request") -> None:
+    _check_url_safe(str(request.url))
+
+
 async def download_media(url: str, timeout: int = 60, max_bytes: int | None = None) -> str:
     _check_url_safe(url)
     fd, path = tempfile.mkstemp(suffix=".mp4")
     os.close(fd)
     try:
-        async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
+        async with httpx.AsyncClient(
+            timeout=timeout, follow_redirects=True, event_hooks={"request": [_validate_request]}
+        ) as client:
             async with client.stream("GET", url) as resp:
                 resp.raise_for_status()
                 written = 0

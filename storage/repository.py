@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import time
 
 import aiosqlite
@@ -31,6 +32,9 @@ class Repository:
         self.db_path = db_path
 
     async def init(self) -> None:
+        parent = os.path.dirname(self.db_path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
         async with aiosqlite.connect(self.db_path) as db:
             await db.executescript(_SCHEMA)
             await db.commit()

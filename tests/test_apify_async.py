@@ -50,9 +50,30 @@ async def test_run_async_timeout_returns_empty():
     respx.get("https://api.apify.com/v2/actor-runs/R").mock(
         return_value=httpx.Response(200, json={"data": {"status": "RUNNING"}})
     )
-    # timeout=2, poll_interval=1 → не более 2 опросов, затем []
-    client = ApifyClient("tok", timeout=2, poll_interval=1)
+    # async_budget=2, poll_interval=1 → не более 2 опросов, затем []
+    client = ApifyClient("tok", timeout=2, poll_interval=1, async_budget=2)
     assert await client._run_async("o~a", {}, sleep=_no_sleep) == []
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_async_budget_independent_of_httpx_timeout():
+    # httpx timeout small (per-request), but async_budget large → many polls allowed
+    respx.post("https://api.apify.com/v2/acts/o~a/runs").mock(
+        return_value=httpx.Response(201, json={"data": {"id": "R", "defaultDatasetId": "D"}})
+    )
+    status_route = respx.get("https://api.apify.com/v2/actor-runs/R")
+    status_route.side_effect = [
+        httpx.Response(200, json={"data": {"status": "RUNNING"}}),
+        httpx.Response(200, json={"data": {"status": "RUNNING"}}),
+        httpx.Response(200, json={"data": {"status": "SUCCEEDED"}}),
+    ]
+    respx.get("https://api.apify.com/v2/datasets/D/items").mock(
+        return_value=httpx.Response(200, json=[{"ok": 1}])
+    )
+    client = ApifyClient("tok", timeout=5, poll_interval=1, async_budget=600)
+    items = await client._run_async("o~a", {}, sleep=_no_sleep)
+    assert items == [{"ok": 1}]
 
 
 @pytest.mark.asyncio
