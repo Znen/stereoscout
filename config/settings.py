@@ -41,6 +41,10 @@ class Settings:
     recon_request_timeout: int = 900
     llm_timeout: int = 45
     llm_max_retries: int = 1
+    max_media_bytes: int = 52428800
+    apify_poll_interval: int = 5
+    apify_use_async: bool = True
+    db_path: str = "scout.sqlite3"
 
 
 def load_settings(config_path: str = "config/config.yaml", env_path: str = ".env") -> Settings:
@@ -80,4 +84,8 @@ def load_settings(config_path: str = "config/config.yaml", env_path: str = ".env
         recon_request_timeout=int(cfg.get("recon", {}).get("request_timeout", 900)),
         llm_timeout=int(cfg.get("llm_timeout", 45)),
         llm_max_retries=int(cfg.get("llm_max_retries", 1)),
+        max_media_bytes=int(cfg.get("max_media_bytes", cfg.get("video", {}).get("max_media_bytes", 52428800))),
+        apify_poll_interval=int(cfg.get("video", {}).get("apify_poll_interval", 5)),
+        apify_use_async=bool(cfg.get("video", {}).get("apify_use_async", True)),
+        db_path=os.getenv("DB_PATH", "scout.sqlite3"),
     )

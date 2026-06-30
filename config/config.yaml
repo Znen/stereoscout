@@ -12,6 +12,7 @@ tool_timeout: 30          # таймаут одного инструмента, 
 tool_retries: 2
 llm_timeout: 45           # таймаут одного LLM-вызова, секунды
 llm_max_retries: 1        # ретраи LLM при таймауте/5xx
+max_media_bytes: 52428800
 # Пороги эскалации — подсказки для LLM (числа, не жёсткие правила)
 thresholds:
   long_query_chars: 180
@@ -26,6 +27,8 @@ video:
   apify_timeout: 290
   youtube_actor_id: "streamers/youtube-scraper"
   tiktok_actor_id: "clockworks/tiktok-scraper"
+  apify_poll_interval: 5
+  apify_use_async: true
 recon:
   idea_count: 5
   request_timeout: 900
