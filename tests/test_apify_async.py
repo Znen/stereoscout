@@ -66,12 +66,14 @@ async def test_async_budget_independent_of_httpx_timeout():
     status_route.side_effect = [
         httpx.Response(200, json={"data": {"status": "RUNNING"}}),
         httpx.Response(200, json={"data": {"status": "RUNNING"}}),
+        httpx.Response(200, json={"data": {"status": "RUNNING"}}),
+        httpx.Response(200, json={"data": {"status": "RUNNING"}}),
         httpx.Response(200, json={"data": {"status": "SUCCEEDED"}}),
     ]
     respx.get("https://api.apify.com/v2/datasets/D/items").mock(
         return_value=httpx.Response(200, json=[{"ok": 1}])
     )
-    client = ApifyClient("tok", timeout=5, poll_interval=1, async_budget=600)
+    client = ApifyClient("tok", timeout=2, poll_interval=1, async_budget=600)
     items = await client._run_async("o~a", {}, sleep=_no_sleep)
     assert items == [{"ok": 1}]
 
