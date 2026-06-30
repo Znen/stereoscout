@@ -44,13 +44,13 @@ async def process_video(item: VideoItem, settings, llm, repo, transcriber) -> Vi
         if item.captions_text:
             transcript = item.captions_text
         elif item.download_url:
-            media_path = await media_mod.download_media(item.download_url)
+            media_path = await media_mod.download_media(item.download_url, max_bytes=settings.max_media_bytes)
             transcript = await transcriber.transcribe(media_path)
         else:
             transcript = ""
         # визуал (если есть медиа)
         if media_path is None and item.download_url:
-            media_path = await media_mod.download_media(item.download_url)
+            media_path = await media_mod.download_media(item.download_url, max_bytes=settings.max_media_bytes)
         visual_notes = ""
         if media_path:
             frs = await frames_mod.extract_keyframes(media_path, settings.vision_frames)
